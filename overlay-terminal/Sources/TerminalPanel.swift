@@ -132,10 +132,28 @@ class TerminalPanel: NSPanel {
         
         contentView.addSubview(copyButton)
         
-        // Paste-Button (clipboard icon) unter dem Copy-Button
-        let pasteButton = NSButton(frame: NSRect(
+        // Copy All-Button (⧉⧉) unter dem Copy-Button
+        let copyAllButton = NSButton(frame: NSRect(
             x: panelWidth - buttonWidth - rightMargin,
             y: panelHeight - buttonHeight - topMargin - (buttonHeight + verticalSpacing) * 2,
+            width: buttonWidth,
+            height: buttonHeight
+        ))
+        copyAllButton.title = "⧉⧉"
+        copyAllButton.bezelStyle = .regularSquare
+        copyAllButton.isBordered = false
+        copyAllButton.font = NSFont.systemFont(ofSize: 12, weight: .medium)
+        copyAllButton.target = self
+        copyAllButton.action = #selector(copyAllButtonClicked)
+        copyAllButton.toolTip = "Gesamten Scrollback-Buffer kopieren"
+        copyAllButton.contentTintColor = NSColor.white.withAlphaComponent(0.7)
+        
+        contentView.addSubview(copyAllButton)
+        
+        // Paste-Button (clipboard icon) unter dem Copy All-Button
+        let pasteButton = NSButton(frame: NSRect(
+            x: panelWidth - buttonWidth - rightMargin,
+            y: panelHeight - buttonHeight - topMargin - (buttonHeight + verticalSpacing) * 3,
             width: buttonWidth,
             height: buttonHeight
         ))
@@ -172,6 +190,17 @@ class TerminalPanel: NSPanel {
         if let clipboardString = NSPasteboard.general.string(forType: .string) {
             terminalVC.pasteText(clipboardString)
             showCopyFeedback("Eingefügt")
+        }
+    }
+    
+    @objc private func copyAllButtonClicked() {
+        guard let terminalVC = terminalViewController else { return }
+        
+        // Kopiere den gesamten Scrollback-Buffer
+        if terminalVC.copyFullScrollbackBuffer() {
+            showCopyFeedback("Alles kopiert")
+        } else {
+            showCopyFeedback("Nichts zum Kopieren")
         }
     }
     

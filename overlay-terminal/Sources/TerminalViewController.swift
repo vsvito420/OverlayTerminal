@@ -224,6 +224,30 @@ class TerminalViewController: NSViewController, LocalProcessTerminalViewDelegate
         return false
     }
     
+    // MARK: - Copy All (Full Scrollback Buffer)
+    
+    /// Gibt den gesamten Scrollback-Buffer zurück (alle Zeilen, nicht nur sichtbare)
+    func getFullScrollbackBuffer() -> String {
+        guard let terminalView = terminalView,
+              let terminal = terminalView.terminal else {
+            return ""
+        }
+        
+        // Verwende getBufferAsData() um den gesamten Buffer zu holen
+        let data = terminal.getBufferAsData()
+        return String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    }
+    
+    /// Kopiert den gesamten Scrollback-Buffer in die Zwischenablage
+    func copyFullScrollbackBuffer() -> Bool {
+        let text = getFullScrollbackBuffer()
+        if !text.isEmpty {
+            copyToPasteboard(text)
+            return true
+        }
+        return false
+    }
+    
     private func copyToPasteboard(_ text: String) {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
