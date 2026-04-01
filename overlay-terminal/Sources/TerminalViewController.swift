@@ -20,7 +20,7 @@ class TerminalViewController: NSViewController, LocalProcessTerminalViewDelegate
     private var eventMonitor: Any?
     
     override func loadView() {
-        // Terminal View erstellen
+        // Terminal View erstellen - initiale Größe, wird später in TerminalPanel angepasst
         let termView = LocalProcessTerminalView(frame: NSRect(x: 0, y: 0, width: 800, height: 400))
         self.view = termView
     }
@@ -32,20 +32,8 @@ class TerminalViewController: NSViewController, LocalProcessTerminalViewDelegate
     }
     
     private func configureView() {
-        // View mit Transparenz konfigurieren
+        // View komplett transparent - der Panel-Hintergrund wird vom Terminal-Panel gehandhabt
         view.wantsLayer = true
-        view.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.70).cgColor
-        
-        // Vibrancy-Effekt für macOS Native Look hinzufügen
-        let visualEffect = NSVisualEffectView(frame: view.bounds)
-        visualEffect.material = .hudWindow
-        visualEffect.blendingMode = .behindWindow
-        visualEffect.state = .active
-        visualEffect.alphaValue = 0.85 // Subtiler Effekt
-        visualEffect.autoresizingMask = [.width, .height]
-        view.addSubview(visualEffect, positioned: .below, relativeTo: nil)
-        
-        // Terminal-View über den Vibrancy-Effekt legen
         view.layer?.backgroundColor = NSColor.clear.cgColor
     }
     
@@ -58,10 +46,14 @@ class TerminalViewController: NSViewController, LocalProcessTerminalViewDelegate
         // Automatisches Resizing
         terminalView.autoresizingMask = [.width, .height]
         
-        // Farben konfigurieren
-        terminalView.nativeForegroundColor = .white
-        terminalView.nativeBackgroundColor = .clear // Transparent damit Layer-Farbe durchscheint
-        terminalView.caretColor = .green
+        // Farben konfigurieren - mit hoher Transparenz
+        terminalView.nativeForegroundColor = NSColor.white
+        terminalView.nativeBackgroundColor = NSColor.clear // Transparent damit Layer-Farbe durchscheint
+        terminalView.caretColor = NSColor.green
+        
+        // Terminal-View transparent machen
+        terminalView.wantsLayer = true
+        terminalView.layer?.backgroundColor = NSColor.clear.cgColor
         
         // Option als Meta-Key für ESC
         terminalView.optionAsMetaKey = true
@@ -91,13 +83,39 @@ class TerminalViewController: NSViewController, LocalProcessTerminalViewDelegate
             currentDirectory: NSHomeDirectory()
         )
         
-        // WICHTIG: TerminalView zum First Responder machen damit Tastatureingaben funktionieren
-        DispatchQueue.main.async {
-            self.view.window?.makeFirstResponder(terminalView)
-        }
-        
         // Event-Monitor für Cmd+C und Cmd+V installieren
         installEventMonitor()
+    }
+    
+    /// Setzt den First Responder explizit - aufrufbar nach dem Panel angezeigt wird
+    func ensureFirstResponder() {
+        guard let terminalView = terminalView,
+              let window = self.view.window else {
+            #if DEBUG
+            print("Fehler: Kein TerminalView oder Window verfügbar")
+            #endif
+            return
+        }
+        
+        // Prüfe ob das Fenster das Key-Window ist
+        if window.isKeyWindow {
+            let success = window.makeFirstResponder(terminalView)
+            #if DEBUG
+            print("First Responder gesetzt: \(success)")
+            #endif
+        } else {
+            #if DEBUG
+            print("Fenster ist nicht Key-Window, mache es zum Key-Window...")
+            #endif
+            window.makeKeyAndOrderFront(nil)
+            // Kurzer Delay um sicherzustellen, dass das Fenster key wird
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                let success = window.makeFirstResponder(terminalView)
+                #if DEBUG
+                print("First Responder nach Key-Window: \(success)")
+                #endif
+            }
+        }
     }
     
     private func installEventMonitor() {

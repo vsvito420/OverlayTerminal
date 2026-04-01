@@ -100,9 +100,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
     
-    @objc private func openSettings() {
+    @objc func openSettings() {
         if settingsWindowController == nil {
-            settingsWindowController = SettingsWindowController(hotkeyManager: hotkeyManager)
+            settingsWindowController = SettingsWindowController(hotkeyManager: hotkeyManager, terminalPanel: terminalPanel)
         }
         settingsWindowController?.showWindow(nil)
     }

@@ -5,11 +5,13 @@ class TerminalPanel: NSPanel {
     
     private var terminalViewController: TerminalViewController?
     private var dragRegion: NSView?
+    private var bottomToolbar: NSView?
     
     // Fenster-Dimensionen (Command Palette Style)
     private let panelWidth: CGFloat = 700
     private let panelHeight: CGFloat = 300
     private let dragRegionHeight: CGFloat = 30
+    private let bottomToolbarHeight: CGFloat = 32
     
     // UserDefaults Key für abgerundete Ecken
     private let roundedCornersKey = "TerminalPanel.roundedCorners"
@@ -38,6 +40,11 @@ class TerminalPanel: NSPanel {
             defer: false
         )
         
+        // DEBUG: Prüfe StyleMask
+        #if DEBUG
+        print("Initiale StyleMask: \(self.styleMask)")
+        #endif
+        
         configurePanel()
         setupContent()
         setupDragRegion()
@@ -51,7 +58,9 @@ class TerminalPanel: NSPanel {
         // collectionBehavior für Command Palette Style:
         // - fullScreenAuxiliary: Kann in Fullscreen Spaces erscheinen
         // - stationery: Terminal bleibt stationary (zieht nicht mit Space-Wechsel mit)
-        self.collectionBehavior = [.fullScreenAuxiliary, .stationary]
+        // - canJoinAllSpaces: Fenster erscheint in allen Spaces
+        // - fullScreenAuxiliary: Wichtig für randlose Positionierung über der Menu Bar
+        self.collectionBehavior = [.fullScreenAuxiliary, .stationary, .canJoinAllSpaces]
         
         // Transparenter Hintergrund (70% opaque = 30% transparent - angenehmerer Effekt)
         self.isOpaque = false
@@ -64,8 +73,10 @@ class TerminalPanel: NSPanel {
         self.titlebarAppearsTransparent = true
         self.titleVisibility = .hidden
         
-        // Rahmenslos
-        self.styleMask = [.borderless]
+        // StyleMask NICHT überschreiben - die Flags aus init() beibehalten
+        // Dies ist wichtig für:
+        // - nonactivatingPanel: Verhindert Auto-Aktivierung
+        // - hudWindow: HUD-Style für das Terminal
         
         // Focus-Verhalten optimieren
         self.becomesKeyOnlyIfNeeded = false
@@ -73,12 +84,30 @@ class TerminalPanel: NSPanel {
         
         // Initial versteckt
         self.orderOut(nil)
+        
+        // DEBUG: Prüfe StyleMask nach Konfiguration
+        #if DEBUG
+        print("StyleMask nach configurePanel: \(self.styleMask)")
+        #endif
     }
     
     private func setupContent() {
         // Terminal View Controller erstellen und einbetten
         terminalViewController = TerminalViewController()
         self.contentViewController = terminalViewController
+        
+        // Terminal-View füllt das gesamte Panel (kein Bottom-Toolbar mehr)
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self,
+                  let terminalView = self.terminalViewController?.view else { return }
+            terminalView.frame = NSRect(
+                x: 0,
+                y: 0,
+                width: self.panelWidth,
+                height: self.panelHeight
+            )
+            terminalView.autoresizingMask = [.width, .height]
+        }
     }
     
     private func setupDragRegion() {
@@ -99,25 +128,40 @@ class TerminalPanel: NSPanel {
         
         contentView.addSubview(dragRegion!)
         
-        // Close-Button hinzufügen (optional)
-        setupCloseButton()
+        // TEMPORÄR: Bottom Toolbar auskommentiert um Problem zu isolieren
+        // setupBottomToolbar()
     }
     
-    private func setupCloseButton() {
+    private func setupBottomToolbar() {
         guard let contentView = self.contentView else { return }
         
-        let buttonWidth: CGFloat = 24
-        let buttonHeight: CGFloat = 24
-        let rightMargin: CGFloat = 8
-        let verticalSpacing: CGFloat = 4
-        let topMargin: CGFloat = 8
+        // Bottom Toolbar-Container (dunkler Balken am unteren Rand)
+        let toolbarHeight = bottomToolbarHeight
+        let toolbarY: CGFloat = 0
         
-        // Close-Button (×) oben rechts
+        bottomToolbar?.wantsLayer = true
+        bottomToolbar?.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.3).cgColor
+        
+        contentView.addSubview(bottomToolbar!)
+        
+        // Buttons in der Toolbar (rechts ausgerichtet)
+        let buttonSize: CGFloat = 24
+        let buttonSpacing: CGFloat = 8
+        let rightMargin: CGFloat = 12
+        var currentX = panelWidth - rightMargin - buttonSize
+        
+        // Debug: Frame prüfen
+        #if DEBUG
+        print("Panel-Frame: \(self.frame)")
+        print("bottomToolbar-Frame: \(bottomToolbar?.frame)")
+        #endif
+        
+        // Close-Button (×)
         let closeButton = NSButton(frame: NSRect(
-            x: panelWidth - buttonWidth - rightMargin,
-            y: panelHeight - buttonHeight - topMargin,
-            width: buttonWidth,
-            height: buttonHeight
+            x: currentX,
+            y: (toolbarHeight - buttonSize) / 2,
+            width: buttonSize,
+            height: buttonSize
         ))
         closeButton.title = "×"
         closeButton.bezelStyle = .regularSquare
@@ -125,52 +169,34 @@ class TerminalPanel: NSPanel {
         closeButton.font = NSFont.systemFont(ofSize: 16, weight: .medium)
         closeButton.target = self
         closeButton.action = #selector(closeButtonClicked)
-        closeButton.contentTintColor = NSColor.white.withAlphaComponent(0.7)
+        closeButton.contentTintColor = NSColor.white.withAlphaComponent(0.8)
+        bottomToolbar?.addSubview(closeButton)
         
-        contentView.addSubview(closeButton)
-        
-        // Copy-Button (⧉) unter dem Close-Button
-        let copyButton = NSButton(frame: NSRect(
-            x: panelWidth - buttonWidth - rightMargin,
-            y: panelHeight - buttonHeight - topMargin - buttonHeight - verticalSpacing,
-            width: buttonWidth,
-            height: buttonHeight
-        ))
-        copyButton.title = "⧉"
-        copyButton.bezelStyle = .regularSquare
-        copyButton.isBordered = false
-        copyButton.font = NSFont.systemFont(ofSize: 14, weight: .medium)
-        copyButton.target = self
-        copyButton.action = #selector(copyButtonClicked)
-        copyButton.toolTip = "Terminal-Output kopieren"
-        copyButton.contentTintColor = NSColor.white.withAlphaComponent(0.7)
-        
-        contentView.addSubview(copyButton)
-        
-        // Copy All-Button (⧉⧉) unter dem Copy-Button
+        // Copy All-Button (📋)
+        currentX -= buttonSize + buttonSpacing
         let copyAllButton = NSButton(frame: NSRect(
-            x: panelWidth - buttonWidth - rightMargin,
-            y: panelHeight - buttonHeight - topMargin - (buttonHeight + verticalSpacing) * 2,
-            width: buttonWidth,
-            height: buttonHeight
+            x: currentX,
+            y: (toolbarHeight - buttonSize) / 2,
+            width: buttonSize,
+            height: buttonSize
         ))
-        copyAllButton.title = "⧉⧉"
+        copyAllButton.title = "⧉"
         copyAllButton.bezelStyle = .regularSquare
         copyAllButton.isBordered = false
-        copyAllButton.font = NSFont.systemFont(ofSize: 12, weight: .medium)
+        copyAllButton.font = NSFont.systemFont(ofSize: 14, weight: .medium)
         copyAllButton.target = self
         copyAllButton.action = #selector(copyAllButtonClicked)
-        copyAllButton.toolTip = "Gesamten Scrollback-Buffer kopieren"
-        copyAllButton.contentTintColor = NSColor.white.withAlphaComponent(0.7)
+        copyAllButton.toolTip = "Alles kopieren"
+        copyAllButton.contentTintColor = NSColor.white.withAlphaComponent(0.8)
+        bottomToolbar?.addSubview(copyAllButton)
         
-        contentView.addSubview(copyAllButton)
-        
-        // Paste-Button (clipboard icon) unter dem Copy All-Button
+        // Paste-Button (📋)
+        currentX -= buttonSize + buttonSpacing
         let pasteButton = NSButton(frame: NSRect(
-            x: panelWidth - buttonWidth - rightMargin,
-            y: panelHeight - buttonHeight - topMargin - (buttonHeight + verticalSpacing) * 3,
-            width: buttonWidth,
-            height: buttonHeight
+            x: currentX,
+            y: (toolbarHeight - buttonSize) / 2,
+            width: buttonSize,
+            height: buttonSize
         ))
         pasteButton.title = "📋"
         pasteButton.bezelStyle = .regularSquare
@@ -178,25 +204,38 @@ class TerminalPanel: NSPanel {
         pasteButton.font = NSFont.systemFont(ofSize: 12, weight: .medium)
         pasteButton.target = self
         pasteButton.action = #selector(pasteButtonClicked)
-        pasteButton.toolTip = "Text aus Zwischenablage einfügen"
-        pasteButton.contentTintColor = NSColor.white.withAlphaComponent(0.7)
+        pasteButton.toolTip = "Einfügen"
+        pasteButton.contentTintColor = NSColor.white.withAlphaComponent(0.8)
+        bottomToolbar?.addSubview(pasteButton)
         
-        contentView.addSubview(pasteButton)
+        // Settings-Button (⚙)
+        currentX -= buttonSize + buttonSpacing
+        let settingsButton = NSButton(frame: NSRect(
+            x: currentX,
+            y: (toolbarHeight - buttonSize) / 2,
+            width: buttonSize,
+            height: buttonSize
+        ))
+        settingsButton.title = "⚙"
+        settingsButton.bezelStyle = .regularSquare
+        settingsButton.isBordered = false
+        settingsButton.font = NSFont.systemFont(ofSize: 14, weight: .medium)
+        settingsButton.target = self
+        settingsButton.action = #selector(settingsButtonClicked)
+        settingsButton.toolTip = "Einstellungen"
+        settingsButton.contentTintColor = NSColor.white.withAlphaComponent(0.8)
+        bottomToolbar?.addSubview(settingsButton)
+    }
+    
+    @objc private func settingsButtonClicked() {
+        // Öffnet die Settings
+        if let appDelegate = NSApp.delegate as? AppDelegate {
+            appDelegate.openSettings()
+        }
     }
     
     @objc private func closeButtonClicked() {
         hidePanel()
-    }
-    
-    @objc private func copyButtonClicked() {
-        guard let terminalVC = terminalViewController else { return }
-        
-        // Kopiere gesamten Terminal-Buffer (Selection API ist internal in SwiftTerm)
-        if terminalVC.copyEntireBuffer() {
-            showCopyFeedback("Terminal kopiert")
-        } else {
-            showCopyFeedback("Nichts zum Kopieren")
-        }
     }
     
     @objc private func pasteButtonClicked() {
@@ -303,12 +342,9 @@ class TerminalPanel: NSPanel {
             context.timingFunction = CAMediaTimingFunction(name: .easeOut)
             self.animator().alphaValue = 1.0
         }, completionHandler: {
-            // Focus auf Terminal setzen nach Animation
+            // Focus auf Terminal setzen nach Animation mit neuer ensureFirstResponder Methode
             DispatchQueue.main.async {
-                self.makeFirstResponder(self.terminalViewController?.view)
-                if let terminalView = self.terminalViewController?.terminalView {
-                    self.makeFirstResponder(terminalView)
-                }
+                self.terminalViewController?.ensureFirstResponder()
             }
         })
     }
@@ -391,5 +427,92 @@ class TerminalPanel: NSPanel {
     
     override func mouseExited(with event: NSEvent) {
         NSCursor.arrow.set()
+    }
+    
+    // MARK: - Window Frame Settings
+    
+    /// UserDefaults Keys für Fensterposition und -größe
+    private let windowXKey = "TerminalPanel.windowX"
+    private let windowYKey = "TerminalPanel.windowY"
+    private let windowWidthKey = "TerminalPanel.windowWidth"
+    private let windowHeightKey = "TerminalPanel.windowHeight"
+    private let useCustomFrameKey = "TerminalPanel.useCustomFrame"
+    
+    /// Speichert die aktuelle Fensterposition und -größe in UserDefaults
+    func saveCurrentFrame() {
+        let frame = self.frame
+        UserDefaults.standard.set(frame.origin.x, forKey: windowXKey)
+        UserDefaults.standard.set(frame.origin.y, forKey: windowYKey)
+        UserDefaults.standard.set(frame.width, forKey: windowWidthKey)
+        UserDefaults.standard.set(frame.height, forKey: windowHeightKey)
+        UserDefaults.standard.set(true, forKey: useCustomFrameKey)
+    }
+    
+    /// Setzt das Fenster auf die gespeicherte oder angegebene Position/Größe
+    func setWindowFrame(x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat, animated: Bool = true) {
+        let newFrame = NSRect(x: x, y: y, width: width, height: height)
+        
+        if animated {
+            NSAnimationContext.runAnimationGroup({ context in
+                context.duration = 0.2
+                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                self.animator().alphaValue = self.alphaValue
+            }, completionHandler: {
+                self.setFrame(newFrame, display: true)
+            })
+        } else {
+            self.setFrame(newFrame, display: true)
+        }
+        
+        // Speichere die neue Position
+        UserDefaults.standard.set(x, forKey: windowXKey)
+        UserDefaults.standard.set(y, forKey: windowYKey)
+        UserDefaults.standard.set(width, forKey: windowWidthKey)
+        UserDefaults.standard.set(height, forKey: windowHeightKey)
+        UserDefaults.standard.set(true, forKey: useCustomFrameKey)
+    }
+    
+    /// Setzt das Fenster auf die gespeicherte Position/Größe aus UserDefaults
+    func applySavedFrame() {
+        let useCustom = UserDefaults.standard.bool(forKey: useCustomFrameKey)
+        guard useCustom else { return }
+        
+        let x = UserDefaults.standard.double(forKey: windowXKey)
+        let y = UserDefaults.standard.double(forKey: windowYKey)
+        let width = UserDefaults.standard.double(forKey: windowWidthKey)
+        let height = UserDefaults.standard.double(forKey: windowHeightKey)
+        
+        if x != 0 || y != 0 || width != 0 || height != 0 {
+            let newFrame = NSRect(x: x, y: y, width: width, height: height)
+            self.setFrame(newFrame, display: true)
+        }
+    }
+    
+    /// Gibt die aktuelle Frame-Konfiguration zurück
+    func getWindowFrameConfig() -> (x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) {
+        let x = UserDefaults.standard.double(forKey: windowXKey)
+        let y = UserDefaults.standard.double(forKey: windowYKey)
+        let width = UserDefaults.standard.double(forKey: windowWidthKey)
+        let height = UserDefaults.standard.double(forKey: windowHeightKey)
+        
+        // Wenn keine gespeicherten Werte, verwende Standard-Werte
+        if x == 0 && y == 0 && width == 0 && height == 0 {
+            let screenFrame = NSScreen.main?.frame ?? .zero
+            return (
+                x: (screenFrame.width - panelWidth) / 2 + screenFrame.origin.x,
+                y: screenFrame.height + screenFrame.origin.y,
+                width: panelWidth,
+                height: panelHeight
+            )
+        }
+        
+        return (x, y, width, height)
+    }
+    
+    /// Positioniert das Fenster so, dass die aktuelle Kommandozeile mit Puffer oben sichtbar ist
+    func scrollToCurrentCommandWithBuffer() {
+        // Das Terminal zeigt automatisch die aktuelle Eingabezeile
+        // Bei Bedarf könnte hier zusätzliche Logik implementiert werden
+        terminalViewController?.ensureFirstResponder()
     }
 }
