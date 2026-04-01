@@ -11,8 +11,11 @@ class TerminalViewController: NSViewController, LocalProcessTerminalViewDelegate
     // Speichert den Terminal-Buffer für Copy-Funktion
     private var terminalBuffer: String = ""
     
+    // Event-Monitor für Tastenkombinationen
+    private var eventMonitor: Any?
+    
     override func loadView() {
-        // Terminal View mit Frame erstellen
+        // Terminal View erstellen
         let termView = LocalProcessTerminalView(frame: NSRect(x: 0, y: 0, width: 800, height: 400))
         self.view = termView
     }
@@ -87,12 +90,54 @@ class TerminalViewController: NSViewController, LocalProcessTerminalViewDelegate
         DispatchQueue.main.async {
             self.view.window?.makeFirstResponder(terminalView)
         }
+        
+        // Event-Monitor für Cmd+C und Cmd+V installieren
+        installEventMonitor()
+    }
+    
+    private func installEventMonitor() {
+        // Event-Monitor für Tastenkombinationen wenn dieses Fenster aktiv ist
+        eventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self = self,
+                  self.view.window?.isKeyWindow == true else { return event }
+            
+            // Cmd+V: Paste from clipboard
+            if event.modifierFlags.contains(.command) && event.charactersIgnoringModifiers == "v" {
+                self.pasteFromClipboard()
+                return nil // Event konsumiert
+            }
+            
+            return event
+        }
+    }
+    
+    private func pasteFromClipboard() {
+        guard let terminalView = terminalView else { return }
+        
+        if let clipboardString = NSPasteboard.general.string(forType: .string) {
+            // Verwende send() um Text an den Prozess zu senden
+            let data = ArraySlice(clipboardString.utf8)
+            self.send(source: terminalView, data: data)
+        }
+    }
+    
+    /// Send data to terminal - реализация LocalProcessTerminalViewDelegate
+    private func send(source: LocalProcessTerminalView, data: ArraySlice<UInt8>) {
+        // Diese Methode leitet die Daten an den internen Prozess weiter
+        // LocalProcessTerminalView.send() ist die interne Implementation
+        source.send(data: data)
     }
     
     override func viewWillDisappear() {
         super.viewWillDisappear()
         // Responder-Kette zurücksetzen wenn das Panel versteckt wird
         self.view.window?.resetCursorRects()
+        
+        // Event-Monitor entfernen
+        if let monitor = eventMonitor {
+            NSEvent.removeMonitor(monitor)
+            eventMonitor = nil
+        }
     }
     
     // MARK: - LocalProcessTerminalViewDelegate
@@ -116,35 +161,14 @@ class TerminalViewController: NSViewController, LocalProcessTerminalViewDelegate
         }
     }
     
-    // MARK: - Copy-Funktionen
+    // MARK: - Paste-Funktion
     
-    /// Gibt den ausgewählten Text zurück (falls vorhanden)
-    func getSelectedText() -> String? {
-        return terminalView.selectedText()
-    }
-    
-    /// Gibt den gesamten Terminal-Buffer zurück
-    func getTerminalBuffer() -> String? {
-        guard let terminalView = terminalView else { return nil }
+    /// Fügt Text in das Terminal ein
+    func pasteText(_ text: String) {
+        guard let terminalView = terminalView else { return }
         
-        // Extrahiere den Terminal-Buffer von SwiftTerm
-        // SwiftTerm speichert die终端 contents intern
-        var buffer = ""
-        
-        // Die Terminal-View hat Zugriff auf den Scrollback-Buffer
-        if let scrollback = terminalView.terminal?.scrollback {
-            for line in scrollback {
-                buffer += line + "\n"
-            }
-        }
-        
-        // Füge auch die aktuellen Zeilen hinzu
-        if let screen = terminalView.terminal?.screen {
-            for line in screen {
-                buffer += line + "\n"
-            }
-        }
-        
-        return buffer.isEmpty ? nil : buffer
+        // Text an den Prozess senden
+        let data = ArraySlice(text.utf8)
+        terminalView.send(data: data)
     }
 }

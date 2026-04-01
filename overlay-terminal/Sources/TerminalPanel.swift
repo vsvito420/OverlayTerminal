@@ -156,20 +156,18 @@ class TerminalPanel: NSPanel {
     }
     
     @objc private func copyButtonClicked() {
-        guard let terminalVC = terminalViewController,
-              let terminalView = terminalVC.terminalView else { return }
+        // Hinweis: LocalProcessTerminalView hat keine Selection API
+        // Copy via Tastatur (Cmd+C) und Mausselektion funktioniert über 
+        // das Standard macOS Terminal-Verhalten wenn der Focus auf dem Terminal ist
+        showCopyFeedback("Cmd+C verwenden")
+    }
+    
+    @objc private func pasteButtonClicked() {
+        guard let terminalVC = terminalViewController else { return }
         
-        // Versuche zuerst ausgewählten Text zu kopieren
-        if let selectedText = terminalView.selectedText(), !selectedText.isEmpty {
-            copyToPasteboard(selectedText)
-            showCopyFeedback("Auswahl kopiert")
-            return
-        }
-        
-        // Falls keine Auswahl, kopiere den gesamten Terminal-Buffer
-        if let fullBuffer = terminalVC.getTerminalBuffer() {
-            copyToPasteboard(fullBuffer)
-            showCopyFeedback("Terminal kopiert")
+        if let clipboardString = NSPasteboard.general.string(forType: .string) {
+            terminalVC.pasteText(clipboardString)
+            showCopyFeedback("Eingefügt")
         }
     }
     
