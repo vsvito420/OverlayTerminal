@@ -54,6 +54,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Menu erstellen
         let menu = NSMenu()
         
+        // Abgerundete Ecken Toggle
+        let roundedCornersKey = "TerminalPanel.roundedCorners"
+        let roundedItem = NSMenuItem(
+            title: "Abgerundete Ecken",
+            action: #selector(toggleRoundedCorners),
+            keyEquivalent: ""
+        )
+        roundedItem.target = self
+        roundedItem.state = UserDefaults.standard.bool(forKey: roundedCornersKey) ? .on : .off
+        menu.addItem(roundedItem)
+        
+        menu.addItem(NSMenuItem.separator())
+        
         // Settings
         let settingsItem = NSMenuItem(
             title: "Einstellungen...",
@@ -75,6 +88,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(quitItem)
         
         statusItem?.menu = menu
+    }
+    
+    @objc private func toggleRoundedCorners() {
+        terminalPanel?.toggleCornerRadius()
+        
+        // Menu Item State aktualisieren
+        let roundedCornersKey = "TerminalPanel.roundedCorners"
+        if let menuItem = statusItem?.menu?.item(withTitle: "Abgerundete Ecken") {
+            menuItem.state = UserDefaults.standard.bool(forKey: roundedCornersKey) ? .on : .off
+        }
     }
     
     @objc private func openSettings() {

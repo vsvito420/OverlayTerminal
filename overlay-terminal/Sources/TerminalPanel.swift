@@ -6,16 +6,28 @@ class TerminalPanel: NSPanel {
     private var terminalViewController: TerminalViewController?
     private var dragRegion: NSView?
     
-    // Fenster-Dimensionen
-    private let panelWidth: CGFloat = 800
-    private let panelHeight: CGFloat = 400
+    // Fenster-Dimensionen (Command Palette Style)
+    private let panelWidth: CGFloat = 700
+    private let panelHeight: CGFloat = 300
     private let dragRegionHeight: CGFloat = 30
     
+    // UserDefaults Key für abgerundete Ecken
+    private let roundedCornersKey = "TerminalPanel.roundedCorners"
+    
+    // Aktueller Eckenradius
+    private var cornerRadius: CGFloat {
+        return UserDefaults.standard.bool(forKey: roundedCornersKey) ? 12.0 : 0.0
+    }
+    
     init() {
-        // Berechne initiale Frame-Position (oben in der Mitte der oberen Bildschirmhälfte)
-        let screenFrame = NSScreen.main?.visibleFrame ?? .zero
+        // Berechne initiale Frame-Position (Command Palette Style - oben zentriert, über Notch)
+        let screenFrame = NSScreen.main?.frame ?? .zero
+        let visibleFrame = NSScreen.main?.visibleFrame ?? .zero
+        
+        // Horizontal zentriert auf dem gesamten Bildschirm
         let xPos = (screenFrame.width - panelWidth) / 2 + screenFrame.origin.x
-        let yPos = screenFrame.height / 2 + screenFrame.origin.y
+        // Oben am Bildschirmrand (über die Notch hinweg) - daher fullScreen height
+        let yPos = screenFrame.height + screenFrame.origin.y
         
         let initialFrame = NSRect(x: xPos, y: yPos, width: panelWidth, height: panelHeight)
         
@@ -29,14 +41,17 @@ class TerminalPanel: NSPanel {
         configurePanel()
         setupContent()
         setupDragRegion()
+        applyCornerRadius()
     }
     
     private func configurePanel() {
-        // Immer im Vordergrund
+        // Floating Level - über normalen Fenstern, aber unter der Menu Bar
         self.level = .floating
         
-        // Nicht in der Dock-Leiste anzeigen
-        self.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        // collectionBehavior für Command Palette Style:
+        // - fullScreenAuxiliary: Kann in Fullscreen Spaces erscheinen
+        // - stationery: Terminal bleibt stationary (zieht nicht mit Space-Wechsel mit)
+        self.collectionBehavior = [.fullScreenAuxiliary, .stationary]
         
         // Transparenter Hintergrund (70% opaque = 30% transparent - angenehmerer Effekt)
         self.isOpaque = false
@@ -49,7 +64,7 @@ class TerminalPanel: NSPanel {
         self.titlebarAppearsTransparent = true
         self.titleVisibility = .hidden
         
-        // Rahmenslos - KEIN nonactivatingPanel damit Focus funktioniert
+        // Rahmenslos
         self.styleMask = [.borderless]
         
         // Focus-Verhalten optimieren
@@ -266,8 +281,12 @@ class TerminalPanel: NSPanel {
     }
     
     func showPanel() {
-        // Position neu berechnen (kann sich geändert haben)
+        // Position neu berechnen (Command Palette Style - oben zentriert)
         recalculatePosition()
+        
+        // Animation: Panel "fallen lassen" von oben
+        // Erst an finale Position setzen (unsichtbar)
+        self.alphaValue = 0
         
         // App aktivieren damit Focus funktioniert
         NSApp.activate(ignoringOtherApps: true)
@@ -275,28 +294,66 @@ class TerminalPanel: NSPanel {
         // Panel als Key-Window setzen
         self.makeKeyAndOrderFront(nil)
         
-        // Focus auf Terminal setzen
-        DispatchQueue.main.async {
-            self.makeFirstResponder(self.terminalViewController?.view)
-            // Alternativ direkt auf terminalView setzen
-            if let terminalView = self.terminalViewController?.terminalView {
-                self.makeFirstResponder(terminalView)
+        // Eckenradius aktualisieren (falls sich geändert hat)
+        applyCornerRadius()
+        
+        // Animation: Einblenden mit "Fall von oben" Effekt
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = 0.2
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            self.animator().alphaValue = 1.0
+        }, completionHandler: {
+            // Focus auf Terminal setzen nach Animation
+            DispatchQueue.main.async {
+                self.makeFirstResponder(self.terminalViewController?.view)
+                if let terminalView = self.terminalViewController?.terminalView {
+                    self.makeFirstResponder(terminalView)
+                }
             }
-        }
+        })
     }
     
     func hidePanel() {
-        self.orderOut(nil)
+        // Animation: Ausblenden
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = 0.15
+            context.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            self.animator().alphaValue = 0
+        }, completionHandler: {
+            self.orderOut(nil)
+            self.alphaValue = 1 // Zurücksetzen für nächstes Einblenden
+        })
     }
     
     private func recalculatePosition() {
         guard let screen = NSScreen.main else { return }
-        let screenFrame = screen.visibleFrame
+        let screenFrame = screen.frame
+        let visibleFrame = screen.visibleFrame
         
+        // Command Palette Style: Horizontal zentriert auf dem gesamten Bildschirm
         let xPos = (screenFrame.width - panelWidth) / 2 + screenFrame.origin.x
-        let yPos = screenFrame.height / 2 + screenFrame.origin.y
+        
+        // Vertikal: Oben am Bildschirmrand positionieren (über die Notch hinweg)
+        // Das Panel hängt quasi von oben herunter
+        let yPos = visibleFrame.height + visibleFrame.origin.y
         
         self.setFrameOrigin(NSPoint(x: xPos, y: yPos))
+    }
+    
+    // MARK: - Corner Radius
+    
+    /// Wendet den aktuellen Eckenradius auf das Panel an
+    func applyCornerRadius() {
+        self.contentView?.wantsLayer = true
+        self.contentView?.layer?.cornerRadius = cornerRadius
+        self.contentView?.layer?.masksToBounds = true
+    }
+    
+    /// Toggle für abgerundete Ecken
+    func toggleCornerRadius() {
+        let current = UserDefaults.standard.bool(forKey: roundedCornersKey)
+        UserDefaults.standard.set(!current, forKey: roundedCornersKey)
+        applyCornerRadius()
     }
     
     // MARK: - Mouse Events für Drag
