@@ -156,10 +156,14 @@ class TerminalPanel: NSPanel {
     }
     
     @objc private func copyButtonClicked() {
-        // Hinweis: LocalProcessTerminalView hat keine Selection API
-        // Copy via Tastatur (Cmd+C) und Mausselektion funktioniert über 
-        // das Standard macOS Terminal-Verhalten wenn der Focus auf dem Terminal ist
-        showCopyFeedback("Cmd+C verwenden")
+        guard let terminalVC = terminalViewController else { return }
+        
+        // Kopiere gesamten Terminal-Buffer (Selection API ist internal in SwiftTerm)
+        if terminalVC.copyEntireBuffer() {
+            showCopyFeedback("Terminal kopiert")
+        } else {
+            showCopyFeedback("Nichts zum Kopieren")
+        }
     }
     
     @objc private func pasteButtonClicked() {

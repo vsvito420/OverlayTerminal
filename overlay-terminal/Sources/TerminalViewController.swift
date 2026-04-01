@@ -1,6 +1,11 @@
 import AppKit
 import SwiftTerm
 
+// Notification für Copy-Fertigstellung
+extension Notification.Name {
+    static let terminalCopyCompleted = Notification.Name("terminalCopyCompleted")
+}
+
 class TerminalViewController: NSViewController, LocalProcessTerminalViewDelegate {
     
     // Public accessor für terminalView (für Focus-Setzung in TerminalPanel)
@@ -101,6 +106,14 @@ class TerminalViewController: NSViewController, LocalProcessTerminalViewDelegate
             guard let self = self,
                   self.view.window?.isKeyWindow == true else { return event }
             
+            // Cmd+C: Copy entire buffer to clipboard (Selection API ist internal in SwiftTerm)
+            if event.modifierFlags.contains(.command) && event.charactersIgnoringModifiers == "c" {
+                if self.copyEntireBuffer() {
+                    NotificationCenter.default.post(name: .terminalCopyCompleted, object: nil)
+                    return nil // Event konsumiert
+                }
+            }
+            
             // Cmd+V: Paste from clipboard
             if event.modifierFlags.contains(.command) && event.charactersIgnoringModifiers == "v" {
                 self.pasteFromClipboard()
@@ -170,5 +183,50 @@ class TerminalViewController: NSViewController, LocalProcessTerminalViewDelegate
         // Text an den Prozess senden
         let data = ArraySlice(text.utf8)
         terminalView.send(data: data)
+    }
+    
+    // MARK: - Copy-Funktion
+    
+    /// Gibt den gesamten Terminal-Text zurück (Scrollback-Buffer)
+    func getTerminalText() -> String {
+        guard let terminalView = terminalView,
+              let terminal = terminalView.terminal else {
+            return ""
+        }
+        
+        var result = ""
+        let buffer = terminal.buffer
+        let rows = terminal.rows
+        let yOffset = buffer.yDisp // Scroll offset
+        
+        // Iteriere durch alle sichtbaren Zeilen
+        for row in 0..<rows {
+            let absoluteRow = row + yOffset
+            if let line = terminal.getScrollInvariantLine(row: absoluteRow) {
+                let lineText = line.translateToString(trimRight: true)
+                if !lineText.isEmpty {
+                    result += lineText + "\n"
+                }
+            }
+        }
+        
+        return result.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    
+    /// Kopiert den gesamten Terminal-Buffer in die Zwischenablage
+    /// Da die Selection-API internal ist, kopieren wir den gesamten sichtbaren Buffer
+    func copyEntireBuffer() -> Bool {
+        let text = getTerminalText()
+        if !text.isEmpty {
+            copyToPasteboard(text)
+            return true
+        }
+        return false
+    }
+    
+    private func copyToPasteboard(_ text: String) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
     }
 }
