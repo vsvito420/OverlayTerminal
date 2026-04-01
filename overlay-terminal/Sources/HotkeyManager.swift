@@ -37,9 +37,7 @@ class HotkeyManager {
             return
         }
         
-        let hotKeyModifiers = modifiers.toHotKeyModifiers()
-        
-        hotKey = HotKey(key: key, modifiers: hotKeyModifiers, keyDownHandler: { [weak self] in
+        hotKey = HotKey(key: key, modifiers: modifiers, keyDownHandler: { [weak self] in
             self?.handleHotkeyPressed()
         })
     }
@@ -99,18 +97,5 @@ class HotkeyManager {
             return "?"
         }
         return key.description
-    }
-}
-
-// MARK: - Modifier Extension
-
-extension NSEvent.ModifierFlags {
-    func toHotKeyModifiers() -> [Key.Modifier] {
-        var result: [Key.Modifier] = []
-        if contains(.command) { result.append(.command) }
-        if contains(.option) { result.append(.option) }
-        if contains(.control) { result.append(.control) }
-        if contains(.shift) { result.append(.shift) }
-        return result
     }
 }

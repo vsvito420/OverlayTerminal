@@ -11,8 +11,10 @@
 		0BA872703F30F9789E6E302E /* TerminalViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6CBAECC3EC1209E74BF8C61 /* TerminalViewController.swift */; };
 		242B93794C6379016127CA76 /* TerminalPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B988AD52CE15A2E4E7257DC /* TerminalPanel.swift */; };
 		28CA12C6CB51FECDA37B332C /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = F8A1AFAB84F06C795711207E /* SwiftTerm */; };
+		384340BE611CA2ECD1895847 /* HotkeyConfigurationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9DC8282B268665FDE7C2366 /* HotkeyConfigurationView.swift */; };
 		9209E774B38961D2814F727B /* HotKey in Frameworks */ = {isa = PBXBuildFile; productRef = B2545DF2E436FD51E5D90A73 /* HotKey */; };
 		A47F332A480EDA9F3EB4A768 /* HotkeyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F963413B3A7C77ABE481111C /* HotkeyManager.swift */; };
+		AEB23C7376820A8B83CF81B3 /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C67D233B111D0E2E93254386 /* SettingsWindowController.swift */; };
 		C18AF81BF4EFC6F3DBB05F49 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB5291E6F2C2650B11E187A8 /* main.swift */; };
 		CB78F71B2BDB8AF188348F3A /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6778A1A5D34D55A99437E46A /* AppDelegate.swift */; };
 /* End PBXBuildFile section */
@@ -23,6 +25,8 @@
 		6778A1A5D34D55A99437E46A /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		998C13C0C569F53CD0D887B1 /* OverlayTerminal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OverlayTerminal.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B570403385F24CECA7E0F59E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		C67D233B111D0E2E93254386 /* SettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowController.swift; sourceTree = "<group>"; };
+		D9DC8282B268665FDE7C2366 /* HotkeyConfigurationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotkeyConfigurationView.swift; sourceTree = "<group>"; };
 		DB5291E6F2C2650B11E187A8 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		E6CBAECC3EC1209E74BF8C61 /* TerminalViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalViewController.swift; sourceTree = "<group>"; };
 		F963413B3A7C77ABE481111C /* HotkeyManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotkeyManager.swift; sourceTree = "<group>"; };
@@ -45,9 +49,11 @@
 			isa = PBXGroup;
 			children = (
 				6778A1A5D34D55A99437E46A /* AppDelegate.swift */,
+				D9DC8282B268665FDE7C2366 /* HotkeyConfigurationView.swift */,
 				F963413B3A7C77ABE481111C /* HotkeyManager.swift */,
 				B570403385F24CECA7E0F59E /* Info.plist */,
 				DB5291E6F2C2650B11E187A8 /* main.swift */,
+				C67D233B111D0E2E93254386 /* SettingsWindowController.swift */,
 				1B988AD52CE15A2E4E7257DC /* TerminalPanel.swift */,
 				E6CBAECC3EC1209E74BF8C61 /* TerminalViewController.swift */,
 			);
@@ -150,7 +156,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				CB78F71B2BDB8AF188348F3A /* AppDelegate.swift in Sources */,
+				384340BE611CA2ECD1895847 /* HotkeyConfigurationView.swift in Sources */,
 				A47F332A480EDA9F3EB4A768 /* HotkeyManager.swift in Sources */,
+				AEB23C7376820A8B83CF81B3 /* SettingsWindowController.swift in Sources */,
 				242B93794C6379016127CA76 /* TerminalPanel.swift in Sources */,
 				0BA872703F30F9789E6E302E /* TerminalViewController.swift in Sources */,
 				C18AF81BF4EFC6F3DBB05F49 /* main.swift in Sources */,

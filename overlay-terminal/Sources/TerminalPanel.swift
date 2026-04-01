@@ -38,16 +38,23 @@ class TerminalPanel: NSPanel {
         // Nicht in der Dock-Leiste anzeigen
         self.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         
-        // Transparenter Hintergrund
+        // Transparenter Hintergrund (70% opaque = 30% transparent - angenehmerer Effekt)
         self.isOpaque = false
-        self.backgroundColor = NSColor.black.withAlphaComponent(0.95)
+        self.backgroundColor = NSColor.black.withAlphaComponent(0.70)
+        
+        // Schatten aktivieren
+        self.hasShadow = true
         
         // Keine Titelzeile
         self.titlebarAppearsTransparent = true
         self.titleVisibility = .hidden
         
-        // Rahmenslos
-        self.styleMask = [.borderless, .nonactivatingPanel]
+        // Rahmenslos - KEIN nonactivatingPanel damit Focus funktioniert
+        self.styleMask = [.borderless]
+        
+        // Focus-Verhalten optimieren
+        self.becomesKeyOnlyIfNeeded = false
+        self.hidesOnDeactivate = false
         
         // Initial versteckt
         self.orderOut(nil)
@@ -84,7 +91,19 @@ class TerminalPanel: NSPanel {
     private func setupCloseButton() {
         guard let contentView = self.contentView else { return }
         
-        let closeButton = NSButton(frame: NSRect(x: panelWidth - 30, y: panelHeight - 25, width: 20, height: 20))
+        let buttonWidth: CGFloat = 24
+        let buttonHeight: CGFloat = 24
+        let rightMargin: CGFloat = 8
+        let verticalSpacing: CGFloat = 4
+        let topMargin: CGFloat = 8
+        
+        // Close-Button (×) oben rechts
+        let closeButton = NSButton(frame: NSRect(
+            x: panelWidth - buttonWidth - rightMargin,
+            y: panelHeight - buttonHeight - topMargin,
+            width: buttonWidth,
+            height: buttonHeight
+        ))
         closeButton.title = "×"
         closeButton.bezelStyle = .regularSquare
         closeButton.isBordered = false
@@ -94,10 +113,105 @@ class TerminalPanel: NSPanel {
         closeButton.contentTintColor = NSColor.white.withAlphaComponent(0.7)
         
         contentView.addSubview(closeButton)
+        
+        // Copy-Button (⧉) unter dem Close-Button
+        let copyButton = NSButton(frame: NSRect(
+            x: panelWidth - buttonWidth - rightMargin,
+            y: panelHeight - buttonHeight - topMargin - buttonHeight - verticalSpacing,
+            width: buttonWidth,
+            height: buttonHeight
+        ))
+        copyButton.title = "⧉"
+        copyButton.bezelStyle = .regularSquare
+        copyButton.isBordered = false
+        copyButton.font = NSFont.systemFont(ofSize: 14, weight: .medium)
+        copyButton.target = self
+        copyButton.action = #selector(copyButtonClicked)
+        copyButton.toolTip = "Terminal-Output kopieren"
+        copyButton.contentTintColor = NSColor.white.withAlphaComponent(0.7)
+        
+        contentView.addSubview(copyButton)
+        
+        // Paste-Button (clipboard icon) unter dem Copy-Button
+        let pasteButton = NSButton(frame: NSRect(
+            x: panelWidth - buttonWidth - rightMargin,
+            y: panelHeight - buttonHeight - topMargin - (buttonHeight + verticalSpacing) * 2,
+            width: buttonWidth,
+            height: buttonHeight
+        ))
+        pasteButton.title = "📋"
+        pasteButton.bezelStyle = .regularSquare
+        pasteButton.isBordered = false
+        pasteButton.font = NSFont.systemFont(ofSize: 12, weight: .medium)
+        pasteButton.target = self
+        pasteButton.action = #selector(pasteButtonClicked)
+        pasteButton.toolTip = "Text aus Zwischenablage einfügen"
+        pasteButton.contentTintColor = NSColor.white.withAlphaComponent(0.7)
+        
+        contentView.addSubview(pasteButton)
     }
     
     @objc private func closeButtonClicked() {
         hidePanel()
+    }
+    
+    @objc private func copyButtonClicked() {
+        guard let terminalVC = terminalViewController,
+              let terminalView = terminalVC.terminalView else { return }
+        
+        // Versuche zuerst ausgewählten Text zu kopieren
+        if let selectedText = terminalView.selectedText(), !selectedText.isEmpty {
+            copyToPasteboard(selectedText)
+            showCopyFeedback("Auswahl kopiert")
+            return
+        }
+        
+        // Falls keine Auswahl, kopiere den gesamten Terminal-Buffer
+        if let fullBuffer = terminalVC.getTerminalBuffer() {
+            copyToPasteboard(fullBuffer)
+            showCopyFeedback("Terminal kopiert")
+        }
+    }
+    
+    private func copyToPasteboard(_ text: String) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+    }
+    
+    private func showCopyFeedback(_ message: String) {
+        // Zeigt einen kurzen visuellen Feedback-Text
+        guard let contentView = self.contentView else { return }
+        
+        let feedbackLabel = NSTextField(labelWithString: "✓ \(message)")
+        feedbackLabel.font = NSFont.systemFont(ofSize: 11, weight: .medium)
+        feedbackLabel.textColor = NSColor.white.withAlphaComponent(0.9)
+        feedbackLabel.backgroundColor = NSColor.black.withAlphaComponent(0.6)
+        feedbackLabel.alignment = .center
+        feedbackLabel.isBezeled = false
+        feedbackLabel.wantsLayer = true
+        feedbackLabel.layer?.cornerRadius = 4
+        
+        // Positioniere mittig oben
+        let labelWidth: CGFloat = 100
+        let labelHeight: CGFloat = 20
+        feedbackLabel.frame = NSRect(
+            x: (panelWidth - labelWidth) / 2,
+            y: panelHeight - 30,
+            width: labelWidth,
+            height: labelHeight
+        )
+        
+        contentView.addSubview(feedbackLabel)
+        
+        // Animation: Fade out nach 1.5 Sekunden
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = 0.5
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            feedbackLabel.animator().alphaValue = 0
+        }, completionHandler: {
+            feedbackLabel.removeFromSuperview()
+        })
     }
     
     // MARK: - First Responder
@@ -107,7 +221,7 @@ class TerminalPanel: NSPanel {
     }
     
     override var canBecomeMain: Bool {
-        return false
+        return true
     }
     
     // MARK: - Panel Toggle
@@ -123,11 +237,20 @@ class TerminalPanel: NSPanel {
     func showPanel() {
         // Position neu berechnen (kann sich geändert haben)
         recalculatePosition()
+        
+        // App aktivieren damit Focus funktioniert
+        NSApp.activate(ignoringOtherApps: true)
+        
+        // Panel als Key-Window setzen
         self.makeKeyAndOrderFront(nil)
         
-        // WICHTIG: Focus auf Terminal setzen damit Eingaben funktionieren
+        // Focus auf Terminal setzen
         DispatchQueue.main.async {
             self.makeFirstResponder(self.terminalViewController?.view)
+            // Alternativ direkt auf terminalView setzen
+            if let terminalView = self.terminalViewController?.terminalView {
+                self.makeFirstResponder(terminalView)
+            }
         }
     }
     
