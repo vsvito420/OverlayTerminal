@@ -107,6 +107,9 @@ class TerminalPanel: NSPanel {
                 height: self.panelHeight
             )
             terminalView.autoresizingMask = [.width, .height]
+            
+            // Corner Radius erneut anwenden (nach View-Änderung)
+            self.applyCornerRadius()
         }
     }
     
