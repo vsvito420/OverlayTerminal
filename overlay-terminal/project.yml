@@ -21,8 +21,7 @@ targets:
     deploymentTarget: "13.0"
     sources:
       - Sources
-      - path: Resources
-        type: folder
+      - Resources/Assets.xcassets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.overlayterminal.app

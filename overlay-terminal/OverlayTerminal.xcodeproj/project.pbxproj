@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		041AD285444BF2C2542660A0 /* Resources in Resources */ = {isa = PBXBuildFile; fileRef = 0EB2FB8C293AE44E0A376FE7 /* Resources */; };
 		0BA872703F30F9789E6E302E /* TerminalViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6CBAECC3EC1209E74BF8C61 /* TerminalViewController.swift */; };
 		242B93794C6379016127CA76 /* TerminalPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B988AD52CE15A2E4E7257DC /* TerminalPanel.swift */; };
 		28CA12C6CB51FECDA37B332C /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = F8A1AFAB84F06C795711207E /* SwiftTerm */; };
@@ -15,12 +14,12 @@
 		9209E774B38961D2814F727B /* HotKey in Frameworks */ = {isa = PBXBuildFile; productRef = B2545DF2E436FD51E5D90A73 /* HotKey */; };
 		A47F332A480EDA9F3EB4A768 /* HotkeyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F963413B3A7C77ABE481111C /* HotkeyManager.swift */; };
 		AEB23C7376820A8B83CF81B3 /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C67D233B111D0E2E93254386 /* SettingsWindowController.swift */; };
+		BA34B163205143CBD93FE6C4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E67E82C35A17A6F13D61C3C0 /* Assets.xcassets */; };
 		C18AF81BF4EFC6F3DBB05F49 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB5291E6F2C2650B11E187A8 /* main.swift */; };
 		CB78F71B2BDB8AF188348F3A /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6778A1A5D34D55A99437E46A /* AppDelegate.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		0EB2FB8C293AE44E0A376FE7 /* Resources */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Resources; sourceTree = SOURCE_ROOT; };
 		1B988AD52CE15A2E4E7257DC /* TerminalPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalPanel.swift; sourceTree = "<group>"; };
 		6778A1A5D34D55A99437E46A /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		998C13C0C569F53CD0D887B1 /* OverlayTerminal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OverlayTerminal.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -28,6 +27,7 @@
 		C67D233B111D0E2E93254386 /* SettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowController.swift; sourceTree = "<group>"; };
 		D9DC8282B268665FDE7C2366 /* HotkeyConfigurationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotkeyConfigurationView.swift; sourceTree = "<group>"; };
 		DB5291E6F2C2650B11E187A8 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		E67E82C35A17A6F13D61C3C0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E6CBAECC3EC1209E74BF8C61 /* TerminalViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalViewController.swift; sourceTree = "<group>"; };
 		F963413B3A7C77ABE481111C /* HotkeyManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotkeyManager.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -45,6 +45,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		29073380DC3D725DF0BB654E /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				E67E82C35A17A6F13D61C3C0 /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
 		5C38E11459C3AE0C9FC39B78 /* Sources */ = {
 			isa = PBXGroup;
 			children = (
@@ -63,7 +71,7 @@
 		E49D8220BC1818A73E132F0E = {
 			isa = PBXGroup;
 			children = (
-				0EB2FB8C293AE44E0A376FE7 /* Resources */,
+				29073380DC3D725DF0BB654E /* Resources */,
 				5C38E11459C3AE0C9FC39B78 /* Sources */,
 				F9F109552C167444E3FDC4E8 /* Products */,
 			);
@@ -144,7 +152,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				041AD285444BF2C2542660A0 /* Resources in Resources */,
+				BA34B163205143CBD93FE6C4 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
