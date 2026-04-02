@@ -459,9 +459,7 @@ class TerminalPanel: NSPanel {
             NSAnimationContext.runAnimationGroup({ context in
                 context.duration = 0.2
                 context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                self.animator().alphaValue = self.alphaValue
-            }, completionHandler: {
-                self.setFrame(newFrame, display: true)
+                self.animator().setFrame(newFrame, display: true)
             })
         } else {
             self.setFrame(newFrame, display: true)
