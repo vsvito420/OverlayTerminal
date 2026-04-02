@@ -8,7 +8,8 @@ class HotkeyConfigurationView: NSView {
     private var currentModifiers: NSEvent.ModifierFlags = .option
     
     private var isRecording = false
-    
+    private var eventMonitor: Any?
+
     private let keyLabel = NSTextField(labelWithString: "Taste:")
     private let keyField = NSTextField()
     private let recordButton = NSButton()
@@ -113,17 +114,29 @@ class HotkeyConfigurationView: NSView {
         isRecording = true
         recordButton.title = "Drücke Taste..."
         keyField.stringValue = "?"
-        
-        // Local monitor für key events
-        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+
+        // Alten Monitor entfernen, falls noch aktiv
+        if let monitor = eventMonitor {
+            NSEvent.removeMonitor(monitor)
+            eventMonitor = nil
+        }
+
+        // Token speichern, damit der Monitor beim Stoppen entfernt werden kann
+        eventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             self?.handleKeyEvent(event)
             return nil // Consume the event
         }
     }
-    
+
     private func stopRecording() {
         isRecording = false
         recordButton.title = "Aufnehmen"
+
+        // Event-Monitor entfernen
+        if let monitor = eventMonitor {
+            NSEvent.removeMonitor(monitor)
+            eventMonitor = nil
+        }
     }
     
     private func handleKeyEvent(_ event: NSEvent) {
