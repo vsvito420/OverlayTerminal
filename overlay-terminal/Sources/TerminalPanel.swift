@@ -292,14 +292,16 @@ class TerminalPanel: NSPanel {
         
         contentView.addSubview(feedbackLabel)
         
-        // Animation: Fade out nach 1.5 Sekunden
-        NSAnimationContext.runAnimationGroup({ context in
-            context.duration = 0.5
-            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            feedbackLabel.animator().alphaValue = 0
-        }, completionHandler: {
-            feedbackLabel.removeFromSuperview()
-        })
+        // Animation: 1.2 Sekunden sichtbar, dann in 0.4 Sekunden ausblenden
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+            NSAnimationContext.runAnimationGroup({ context in
+                context.duration = 0.4
+                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                feedbackLabel.animator().alphaValue = 0
+            }, completionHandler: {
+                feedbackLabel.removeFromSuperview()
+            })
+        }
     }
     
     // MARK: - First Responder
