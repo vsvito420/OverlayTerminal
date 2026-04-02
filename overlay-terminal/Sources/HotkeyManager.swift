@@ -72,7 +72,7 @@ class HotkeyManager {
         let defaults = UserDefaults.standard
         defaults.set(keyCode, forKey: hotkeyKeyCodeKey)
         defaults.set(modifiers.rawValue, forKey: hotkeyModifiersKey)
-        defaults.synchronize()
+        // defaults.synchronize() ist seit macOS 10.12 deprecated und ein No-Op
     }
     
     // MARK: - Current Hotkey Info
